@@ -1,0 +1,18 @@
+# --- Web framework ---
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+
+# --- Database ---
+sqlalchemy==2.0.35
+psycopg2-binary==2.9.9
+alembic==1.13.2
+
+# --- Cache / Rate limiting store ---
+redis==5.0.8
+
+# --- Validation / settings ---
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# --- Utilities ---
+python-dotenv==1.0.1

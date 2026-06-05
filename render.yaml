@@ -1,0 +1,75 @@
+# Render Blueprint - provisions Postgres, Redis, and the backend API
+# together from this one file. Deploy via the Render dashboard: New +
+# -> Blueprint -> point it at this repo. See docs/deployment.md for the
+# full walkthrough, the two env vars this file deliberately leaves blank
+# (BASE_URL, ALLOWED_ORIGINS - both need a URL that only exists after the
+# first deploy), and free-tier caveats (spin-down, the 30-day free-Postgres
+# expiry) worth knowing before you rely on this for a long-lived demo link.
+#
+# Render's Blueprint schema isn't something this repo can verify by running
+# it - if the dashboard rejects a field here, cross-check it against
+# Render's current Blueprint YAML reference; the shape below is the
+# long-stable one, not a guarantee it hasn't moved since.
+
+databases:
+  - name: url-shortener-db
+    databaseName: url_shortener
+    user: url_shortener
+    plan: free
+    region: oregon
+    # No external IPs by default - the backend reaches this over Render's
+    # internal network for free. Add a CIDR block here (e.g. 0.0.0.0/0) only
+    # if you want to connect a local psql/DBeaver client for debugging.
+    ipAllowList: []
+
+services:
+  - type: redis
+    name: url-shortener-redis
+    plan: free
+    region: oregon
+    ipAllowList: []
+
+  - type: web
+    name: url-shortener-api
+    env: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: url-shortener-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: url-shortener-redis
+          property: connectionString
+      - key: APP_NAME
+        value: URL Shortener
+      - key: APP_DEBUG
+        value: "false"
+      # Both left for manual entry in the dashboard during blueprint setup:
+      # neither value exists until the URLs below are known.
+      - key: BASE_URL # this service's own public URL, e.g. https://url-shortener-api.onrender.com
+        sync: false
+      - key: ALLOWED_ORIGINS # your Vercel frontend's URL, e.g. https://your-app.vercel.app
+        sync: false
+      - key: URL_CACHE_TTL_SECONDS
+        value: "3600"
+      - key: SHORT_CODE_LENGTH
+        value: "7"
+      - key: MAX_URL_LENGTH
+        value: "2048"
+      - key: ANALYTICS_MAX_RECENT_ACCESSES
+        value: "100"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_BUCKET_CAPACITY
+        value: "20"
+      - key: RATE_LIMIT_REFILL_TOKENS
+        value: "20"
+      - key: RATE_LIMIT_REFILL_INTERVAL_SECONDS
+        value: "60"

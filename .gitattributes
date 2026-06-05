@@ -1,0 +1,22 @@
+# Normalize all text files to LF in the working tree, regardless of the
+# cloning machine's core.autocrlf setting. Without this, a Windows clone
+# with autocrlf=true (a very common default) silently rewrites
+# backend/docker-entrypoint.sh to CRLF on checkout - and a shebang line
+# ending in \r fails inside the Linux container with a cryptic exec
+# error, since #!/bin/sh\r isn't a valid interpreter path.
+* text=auto eol=lf
+
+# Explicit belt-and-suspenders for the files where this would actually
+# break something if missed.
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-entrypoint.sh text eol=lf
+
+# Common binary types, should they be added later - never touch these.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
