@@ -23,8 +23,8 @@ from starlette.responses import JSONResponse, Response
 logger = logging.getLogger("url_shortener.rate_limiter")
 
 # KEYS[1] = bucket key
-# ARGV: capacity, refill_tokens, refill_interval_seconds, now (unix seconds,
-# float), cost (tokens requested)
+# ARGV: capacity, refill_tokens, refill_interval_seconds, cost (tokens requested)
+# Redis TIME is read inside the script so API-host clock skew cannot over-refill.
 #
 # Lazy refill: tokens accrue based on elapsed time since the bucket was
 # last touched rather than on a background timer, so a bucket with no
@@ -36,8 +36,9 @@ local key = KEYS[1]
 local capacity = tonumber(ARGV[1])
 local refill_tokens = tonumber(ARGV[2])
 local refill_interval = tonumber(ARGV[3])
-local now = tonumber(ARGV[4])
-local cost = tonumber(ARGV[5])
+local cost = tonumber(ARGV[4])
+local clock = redis.call('TIME')
+local now = tonumber(clock[1]) + (tonumber(clock[2]) / 1000000)
 
 local bucket = redis.call('HMGET', key, 'tokens', 'last_refill')
 local tokens = tonumber(bucket[1])
@@ -98,7 +99,6 @@ class TokenBucketRateLimiter:
                 self._capacity,
                 self._refill_tokens,
                 self._refill_interval_seconds,
-                time.time(),
                 cost,
             ],
         )

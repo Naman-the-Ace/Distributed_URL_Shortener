@@ -11,8 +11,11 @@ class Settings(BaseSettings):
 
     # Application
     APP_NAME: str = "URL Shortener"
-    APP_DEBUG: bool = True
+    APP_DEBUG: bool = False
+    APP_INSTANCE_ID: str = "api-local"
     BASE_URL: str = "http://localhost:8000"
+    SESSION_COOKIE_SECURE: bool = False
+    SESSION_TTL_HOURS: int = Field(default=168, gt=0)
 
     # PostgreSQL
     DATABASE_URL: str
@@ -42,6 +45,10 @@ class Settings(BaseSettings):
 
     # Analytics
     ANALYTICS_MAX_RECENT_ACCESSES: int = Field(default=100, gt=0)
+    ANALYTICS_STREAM: str = "analytics:clicks"
+    ANALYTICS_CONSUMER_GROUP: str = "analytics-workers"
+    ANALYTICS_DEAD_LETTER_STREAM: str = "analytics:clicks:dlq"
+    ANALYTICS_MAX_DELIVERIES: int = Field(default=5, gt=0)
 
     # Security / CORS
     ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000"

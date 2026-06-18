@@ -33,6 +33,7 @@ def create_short_url(
     original_url: str,
     custom_alias: str | None,
     expires_at: datetime | None,
+    owner_id: int | None = None,
 ) -> URL:
     if custom_alias is not None:
         if url_repository.exists_by_short_code(db, custom_alias):
@@ -44,6 +45,7 @@ def create_short_url(
                 original_url=original_url,
                 custom_alias=custom_alias,
                 expires_at=expires_at,
+                owner_id=owner_id,
             )
         except IntegrityError:
             # Lost a race against a concurrent request that claimed the
@@ -62,6 +64,7 @@ def create_short_url(
                 original_url=original_url,
                 custom_alias=None,
                 expires_at=expires_at,
+                owner_id=owner_id,
             )
         except IntegrityError:
             # Another request generated the same code first; try again
@@ -93,23 +96,23 @@ def _cache_ttl_seconds(expires_at: datetime | None) -> int:
     return max(1, min(settings.URL_CACHE_TTL_SECONDS, int(seconds_until_expiry)))
 
 
-def resolve_short_code(db: Session, redis_client: Redis, short_code: str) -> str:
-    """Return the original URL for short_code, using cache-aside on Redis.
+@dataclass(frozen=True)
+class URLResolution:
+    original_url: str
+    url_id: int
+    cache_hit: bool
 
-    Checks Redis first so a hot short code never touches Postgres after its
-    first lookup. On a miss, reads Postgres and populates the cache with a
-    TTL capped at the URL's own expiry (see _cache_ttl_seconds) so an
-    already-expiring link doesn't outlive its expiry in the cache.
-    """
+
+def resolve_short_code_details(db: Session, redis_client: Redis, short_code: str) -> URLResolution:
     cached = url_cache_repository.get(redis_client, short_code)
     if cached is not None:
         _raise_if_unavailable(short_code, is_active=cached.is_active, expires_at=cached.expires_at)
-        return cached.original_url
+        return URLResolution(cached.original_url, cached.url_id, True)
 
     url = url_repository.get_by_short_code(db, short_code)
     if url is None:
         raise ShortCodeNotFoundError(f"Short code '{short_code}' not found")
-
+    _raise_if_unavailable(short_code, is_active=url.is_active, expires_at=url.expires_at)
     url_cache_repository.set(
         redis_client,
         short_code,
@@ -117,10 +120,14 @@ def resolve_short_code(db: Session, redis_client: Redis, short_code: str) -> str
         expires_at=url.expires_at,
         is_active=url.is_active,
         ttl_seconds=_cache_ttl_seconds(url.expires_at),
+        url_id=url.id,
     )
+    return URLResolution(url.original_url, url.id, False)
 
-    _raise_if_unavailable(short_code, is_active=url.is_active, expires_at=url.expires_at)
-    return url.original_url
+
+def resolve_short_code(db: Session, redis_client: Redis, short_code: str) -> str:
+    """Compatibility wrapper returning only the destination URL."""
+    return resolve_short_code_details(db, redis_client, short_code).original_url
 
 
 def record_click(short_code: str, referrer: str | None, user_agent: str | None) -> None:

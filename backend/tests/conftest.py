@@ -40,6 +40,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.main as main_module
+import app.services.analytics_publisher as analytics_publisher
 import app.services.url_service as url_service
 from app.core.database import Base, get_db
 
@@ -109,6 +110,13 @@ def api_client(session_factory, monkeypatch):
     # FastAPI's DI (see url_service.py), specifically so it stays safe to
     # run from a background task; point it at the same test DB here.
     monkeypatch.setattr(url_service, "SessionLocal", session_factory)
+    # Legacy tests exercise the API synchronously. Dedicated worker tests
+    # verify the real stream path independently.
+    monkeypatch.setattr(
+        analytics_publisher,
+        "publish_click",
+        lambda db, redis, url_id, code, referrer, agent, ip="unknown": url_service.record_click(code, referrer, agent),
+    )
 
     monkeypatch.setattr(main_module, "create_redis_client", lambda: fake_aioredis.FakeRedis(decode_responses=True))
     monkeypatch.setattr(main_module, "create_sync_redis_client", lambda: fakeredis.FakeRedis(decode_responses=True))

@@ -13,6 +13,9 @@ redis==5.0.8
 # --- Validation / settings ---
 pydantic==2.9.2
 pydantic-settings==2.5.2
+email-validator==2.2.0
+pwdlib[argon2]==0.2.1
+prometheus-client==0.21.1
 
 # --- Utilities ---
 python-dotenv==1.0.1

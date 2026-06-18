@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.core.database import Base
-from app.models import url, url_access_log  # noqa: F401  (registers models with Base.metadata)
+from app.models import analytics, auth, url, url_access_log  # noqa: F401  (registers models)
 
 config = context.config
 

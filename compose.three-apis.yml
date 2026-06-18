@@ -1,0 +1,30 @@
+services:
+  api-2:
+    build:
+      context: ./backend
+    environment:
+      APP_INSTANCE_ID: api-2
+    env_file:
+      - .env
+    ports:
+      - "8001:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  api-3:
+    build:
+      context: ./backend
+    environment:
+      APP_INSTANCE_ID: api-3
+    env_file:
+      - .env
+    ports:
+      - "8002:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  edge:
+    volumes:
+      - ./infra/nginx/upstreams/three.conf:/etc/nginx/conf.d/upstream.conf:ro
