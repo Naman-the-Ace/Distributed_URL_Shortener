@@ -38,7 +38,9 @@ def status(request: Request, user=Depends(auth.current_user), db: Session = Depe
             name="Redis / Streams", status=redis_status, latency_ms=round((time.perf_counter() - started) * 1000, 2)
         )
     )
-    overall: Literal["healthy", "degraded"] = "healthy" if all(item.status == "healthy" for item in services) else "degraded"
+    overall: Literal["healthy", "degraded"] = (
+        "healthy" if all(item.status == "healthy" for item in services) else "degraded"
+    )
     return SystemStatusResponse(
         status=overall,
         services=services,
