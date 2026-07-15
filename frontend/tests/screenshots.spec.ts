@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const base = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8081';
 const OUT = '../docs/screenshots';
 
-async function authenticate(page: any, context: any) {
+async function authenticate(page: Page, context: BrowserContext) {
   const email = 'screenshot-' + Date.now() + '-' + Math.floor(Math.random() * 10000) + '@example.com';
   await page.request.post(base + '/api/v1/auth/register', {
     data: { email: email, password: 'Screenshot-secure-123' },
@@ -15,7 +15,7 @@ async function authenticate(page: any, context: any) {
   await context.setExtraHTTPHeaders({ cookie: cookie });
 }
 
-async function waitForClick(context: any, shortCode: string) {
+async function waitForClick(context: BrowserContext, shortCode: string) {
   for (let i = 0; i < 20; i++) {
     const analytics = await context.request.get(base + '/api/v1/analytics/urls/' + shortCode);
     if ((await analytics.json()).total_clicks >= 1) return;
